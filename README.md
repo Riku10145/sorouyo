@@ -32,7 +32,7 @@ npm run dev
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=29229 &
   npm run test:browser
   ```
-- ゲスト回答を開き直すテスト（`scripts/guest-cookie.browser.test.mjs`）には、上記のマイグレーションを適用したローカルD1で動く開発サーバが必要です。テストは一時的な招待をローカルD1に作成し、終了時に削除します。
+- ゲスト回答を開き直すテスト（`scripts/guest-cookie.browser.test.mjs`）と、送信中の入力ロックと控えを検証するテスト（`scripts/guest-answer-submit.browser.test.mjs`）には、上記のマイグレーションを適用したローカルD1で動く開発サーバが必要です。テストは一時的な招待をローカルD1に作成し、終了時に削除します。送信中のテストだけを実行するには `BROWSER_TEST=1 node --test scripts/guest-answer-submit.browser.test.mjs` を使います。
 - モバイルの予定リンクだけを確認するには、開発サーバーとChromeを起動して `BROWSER_TEST=1 node --test scripts/mobile-day-link.browser.test.mjs` を実行します。会員APIのテストデータを使うため、WorkOSへのログインは不要です。
 
 個別コマンド：`npm test`、`npm run typecheck`、`npm run build`、`npm run test:browser`。Wrangler設定を変更した際は `npm run cf-typegen` で `worker-configuration.d.ts` を再生成します。
