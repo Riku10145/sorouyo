@@ -12,9 +12,12 @@ import { ClosedNotice } from './GuestNotices';
 import { InviteHero } from './InviteHero';
 import { VoteMark, VotePicker } from './Vote';
 
+type AnswerDraft = { name: string; comment: string; votes: (Vote | null)[] };
+type AnswerView = { state: 'answering' | 'editing' } | { state: 'sent'; answer: AnswerDraft };
+
 export function GuestAnswerForm({ poll, initial, onSubmit, usageStartToken }: {
   poll: Poll;
-  initial?: { name: string; comment: string; votes: (Vote | null)[] };
+  initial?: AnswerDraft;
   onSubmit?: (votes: (Vote | null)[], name: string, comment: string) => Promise<AnswerResult>;
   usageStartToken?: string;
 }) {
@@ -23,7 +26,7 @@ export function GuestAnswerForm({ poll, initial, onSubmit, usageStartToken }: {
   const [comment, setComment] = useState(initial?.comment ?? '');
   const [tried, setTried] = useState(false);
   const error = tried ? answerError(votes, name) : '';
-  const [view, setView] = useState<'answering' | 'sent' | 'editing'>('answering');
+  const [view, setView] = useState<AnswerView>({ state: 'answering' });
   const [sending, setSending] = useState(false);
   const [closed, setClosed] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -34,21 +37,23 @@ export function GuestAnswerForm({ poll, initial, onSubmit, usageStartToken }: {
   const candidates = useRef<HTMLHeadingElement>(null);
   const nameMissing = error !== '' && votes.every(vote => vote !== null);
   useEffect(() => {
-    if (view === 'sent') { window.scrollTo({ top: 0 }); done.current?.focus(); }
-    else if (view === 'editing') candidates.current?.focus();
+    if (view.state === 'sent') { window.scrollTo({ top: 0 }); done.current?.focus(); }
+    else if (view.state === 'editing') candidates.current?.focus();
   }, [view]);
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (sending) return;
     setTried(true);
     if (!answerError(votes, name)) {
+      const answer = { votes, name: name.trim(), comment: comment.trim() };
       setSending(true);
       setSendError(null);
       setDenied(false);
       setRateLimited(false);
-      (onSubmit ?? (() => Promise.resolve<AnswerResult>('ok')))(votes, name.trim(), comment.trim())
+      (onSubmit ?? (() => Promise.resolve<AnswerResult>('ok')))(answer.votes, answer.name, answer.comment)
         .then(result => {
           setSending(false);
-          if (result === 'ok') setView('sent');
+          if (result === 'ok') setView({ state: 'sent', answer });
           else if (result === 'closed') setClosed(true);
           else if (result === 'forbidden') setDenied(true);
           else if (result === 'rate_limited') setRateLimited(true);
@@ -63,20 +68,20 @@ export function GuestAnswerForm({ poll, initial, onSubmit, usageStartToken }: {
   };
 
   if (closed) return <ClosedNotice poll={poll} />;
-  if (view === 'sent') return <GuestFrame>
+  if (view.state === 'sent') return <GuestFrame>
     <header className="guest-header"><Brand size={28} /></header>
     <h1 className="page-title" ref={done} tabIndex={-1}>回答を送りました</h1>
-    <p className="lead receipt-text">{name.trim()}さんの回答を受け付けました。</p>
+    <p className="lead receipt-text">{view.answer.name}さんの回答を受け付けました。</p>
     <section className="invite-card"><Envelope width={64} height={46} /><h2>{poll.title}</h2><p className="strong">{poll.group.name}<span aria-hidden="true">・</span>回答の控え</p></section>
-    <ul className="receipt">{poll.candidates.map((item, i) => <li key={item.id ?? item.date}><span>{dateLabel(item.date)}<span className="num">{item.time}</span></span><VoteMark vote={votes[i]!} withLabel /></li>)}</ul>
-    {comment.trim() && <p className="note receipt-text">ひとこと：{comment.trim()}</p>}
+    <ul className="receipt">{poll.candidates.map((item, i) => <li key={item.id ?? item.date}><span>{dateLabel(item.date)}<span className="num">{item.time}</span></span><VoteMark vote={view.answer.votes[i]!} withLabel /></li>)}</ul>
+    {view.answer.comment && <p className="note receipt-text">ひとこと：{view.answer.comment}</p>}
     <section className="invite-card guest-start">
       <h2>次はあなたが主催しませんか</h2>
       <p className="note">そろうよでは、家族や友だちとの予定を○△×で集められます。あなた自身のグループを作って、日程調整を始められます。</p>
       <a className="primary-btn wide" href="/groups?create=1" onClick={() => usageStartToken && recordUsageStartClick(usageStartToken)}><Icon name="plus" size={18} />自分のグループを作る</a>
     </section>
     <a className="about-row" href="/"><span><strong>そろうよについて</strong><span>家族や友だちと使える共有カレンダーです。</span></span><Icon name="chevronRight" size={18} /></a>
-    <div className="guest-footer"><p>締切までは、このリンクから回答を変更できます。</p><button type="button" className="ghost-btn wide" onClick={() => setView('editing')}><Icon name="edit" size={18} />回答を変更する</button></div>
+    <div className="guest-footer"><p>締切までは、このリンクから回答を変更できます。</p><button type="button" className="ghost-btn wide" onClick={() => setView({ state: 'editing' })}><Icon name="edit" size={18} />回答を変更する</button></div>
   </GuestFrame>;
 
   return <GuestFrame wide>
@@ -92,10 +97,10 @@ export function GuestAnswerForm({ poll, initial, onSubmit, usageStartToken }: {
         <div className="vote-head"><h2 ref={candidates} tabIndex={-1}>候補日</h2><span aria-hidden="true">{VOTES.map(vote => <span key={vote.value}>{vote.label}</span>)}</span></div>
         <ul className="vote-rows">{poll.candidates.map((item, i) => <li key={item.id ?? item.date} className="vote-row">
           <span className="cand-date"><span className="num m-only">{shortDate(item.date)}</span><small className={`m-only ${dayTone(item.date) ?? ''}`}>{weekday(item.date)}</small><strong className="desk-only">{dateLabel(item.date)}</strong><span className="cand-time num">{timeLabel(item.time)}</span></span>
-          <VotePicker label={`${dateLabel(item.date)} ${timeLabel(item.time)}`} describedBy={error ? 'answer-error' : undefined} value={votes[i] ?? null} onChange={vote => setVotes(current => current.map((value, j) => (j === i ? vote : value)))} />
+          <VotePicker label={`${dateLabel(item.date)} ${timeLabel(item.time)}`} describedBy={error ? 'answer-error' : undefined} value={votes[i] ?? null} disabled={sending} onChange={vote => setVotes(current => current.map((value, j) => (j === i ? vote : value)))} />
         </li>)}</ul>
-        <label className="field"><span>お名前</span><input name="name" value={name} onChange={event => setName(event.target.value)} autoComplete="nickname" maxLength={30} required aria-invalid={nameMissing || undefined} aria-describedby={error ? 'answer-error' : undefined} /></label>
-        <label className="field"><span>ひとこと（任意）</span><input value={comment} onChange={event => setComment(event.target.value)} placeholder="みんなに伝えておきたいこと" maxLength={100} /></label>
+        <label className="field"><span>お名前</span><input name="name" value={name} onChange={event => setName(event.target.value)} autoComplete="nickname" maxLength={30} required disabled={sending} aria-invalid={nameMissing || undefined} aria-describedby={error ? 'answer-error' : undefined} /></label>
+        <label className="field"><span>ひとこと（任意）</span><input value={comment} onChange={event => setComment(event.target.value)} placeholder="みんなに伝えておきたいこと" maxLength={100} disabled={sending} /></label>
         {error && <p id="answer-error" className="form-error" role="alert">{error}</p>}
         {sendError && <p className="form-error" role="alert">{sendError}</p>}
         {denied && <p className="form-error" role="alert">ログイン中のアカウントではこの調整に回答できません。グループのメンバーになるか、ログアウトしてからお試しください。</p>}
