@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { GROUP_COLORS, DEFAULT_GROUP_COLOR } from '../design/tokens';
 import { GROUP_CREATE_FREE_NOTICE } from '../lib/planCopy';
 
@@ -15,7 +15,7 @@ export function GroupForm({ initial, submitLabel, onSubmit, onCancel, showFreeNo
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) { setError('グループ名を入力してください'); return; }
     setBusy(true);

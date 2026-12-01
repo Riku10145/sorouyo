@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { GroupInfo } from '../../../api/groups';
 import { toast } from '../../../components/Toaster';
 import { dateLabel } from '../../../lib/date';
@@ -41,7 +41,7 @@ export function AddEventSheet({ groups, date, onClose, onCreated }: {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!title.trim()) { setError('タイトルを入力してください'); return; }
     setBusy(true);

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import type { GroupInfo } from '../../../api/groups';
 import { AppShell } from '../../../components/AppShell';
 import { Icon } from '../../../components/Icon';
@@ -32,7 +32,7 @@ export function PollCreateForm({ groups }: { groups: GroupInfo[] }) {
     });
   };
 
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy) return; // 二重送信防止
     if (!title.trim()) { setError('予定名を入力してください'); return; }

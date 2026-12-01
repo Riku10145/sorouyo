@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { Dot } from '../../../components/Dot';
 import { Icon } from '../../../components/Icon';
 import { toast } from '../../../components/Toaster';
@@ -26,7 +26,7 @@ export function PollEditForm({ poll }: { poll: MemberPoll }) {
     if (window.confirm(message)) setCandidates(current => current.filter((_, i) => i !== index));
   };
 
-  const save = async (event: FormEvent) => {
+  const save = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     const message = editError(title, candidates, reopen, deadline);
