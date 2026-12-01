@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import type { CalEvent } from '../../../api/calendar';
 import { Icon } from '../../../components/Icon';
 import { toast } from '../../../components/Toaster';
@@ -10,7 +10,7 @@ export function EventEditor({ event, onSave }: { event: CalEvent; onSave: (event
   const [error, setError] = useState<string | null>(null);
   const pollEvent = !!event.sourcePollId;
 
-  const save = async (formEvent: FormEvent<HTMLFormElement>) => {
+  const save = async (formEvent: SubmitEvent<HTMLFormElement>) => {
     formEvent.preventDefault();
     if (busy) return;
     const data = new FormData(formEvent.currentTarget);
